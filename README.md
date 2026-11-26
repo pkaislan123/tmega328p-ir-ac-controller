@@ -18,26 +18,46 @@ A partir da análise crítica da placa original, foram diagnosticadas **9 falhas
 
 ## Sumário
 
-1. [Visão Geral e Escopo Funcional](#visão-geral-e-escopo-funcional)
-2. [Auditoria Técnica da Placa Original](#auditoria-técnica-da-placa-original)
-3. [Arquitetura do Hardware Redesenhado](#arquitetura-do-hardware-redesenhado)
-4. [Mapeamento de Pinos e Detalhamento Elétrico](#mapeamento-de-pinos-e-detalhamento-elétrico)
-5. [Interface de Programação e Manufatura](#interface-de-programação-e-manufatura)
-6. [Escopo do Repositório e Observações](#escopo-do-repositório-e-observações)
-7. [Contato](#contato)
+1. [Objetivo](#objetivo)
+2. [Justificativa Técnica](#justificativa-técnica)
+3. [Cenários de Uso](#cenários-de-uso)
+4. [Auditoria Técnica da Placa Original](#auditoria-técnica-da-placa-original)
+5. [Arquitetura do Hardware Redesenhado](#arquitetura-do-hardware-redesenhado)
+6. [Mapeamento de Pinos e Detalhamento Elétrico](#mapeamento-de-pinos-e-detalhamento-elétrico)
+7. [Interface de Programação e Manufatura](#interface-de-programação-e-manufatura)
+8. [Escopo do Repositório e Observações](#escopo-do-repositório-e-observações)
+9. [Contato](#contato)
+10. [Stack Técnica e Tecnologias Utilizadas](#stack-técnica-e-tecnologias-utilizadas)
 
 ---
 
-## Visão Geral e Escopo Funcional
+## Objetivo
 
-O controlador foi concebido para automatizar o acionamento de equipamentos de climatização com verificação fechada de estado, operando na seguinte sequência funcional:
+O objetivo deste projeto é executar a **engenharia reversa, auditoria elétrica completa e redesenho de PCB** de uma placa controladora baseada em **ATmega328P** destinada à automação inteligente de aparelhos de ar-condicionado via infravermelho (IR).
 
-1. **Detecção de Ocupação:** monitora presença no ambiente através de um sensor **PIR**.
-2. **Validação de Janela Horária:** verifica se o evento ocorreu dentro do período autorizado consultando o **RTC DS3231**.
-3. **Acionamento por Infravermelho:** transmite comandos codificados via estágio emissor **IR** para ligar ou desligar o ar-condicionado.
-4. **Confirmação de Estado:** lê o retorno de sinal infravermelho pelo receptor **IR** para confirmar se o equipamento efetivamente respondeu ao comando.
+A nova revisão preserva integralmente o propósito funcional do equipamento original — **detectar presença via sensor PIR**, **validar a janela horária no RTC DS3231**, **transmitir comandos IR** e **confirmar o estado do equipamento por retorno IR** — enquanto corrige todas as falhas de dimensionamento, roteamento e estabilidade encontradas na placa legada, entregando um projeto pronto para fabricação em dupla face.
 
-O objetivo da revisão foi preservar integralmente essa funcionalidade enquanto se eliminavam vulnerabilidades elétricas da versão original, elevando a estabilidade operacional, a margem de segurança dos componentes e a manufaturabilidade (DFM) da placa.
+---
+
+## Justificativa Técnica
+
+Placas eletrônicas desenvolvidas sem revisão formal de engenharia frequentemente chegam a campo com defeitos latentes difíceis de diagnosticar via software: travamentos intermitentes, alcance infravermelho insuficiente, aquecimento de pinos do microcontrolador e até riscos de curto-circuito durante a montagem.
+
+O redesenho aqui documentado justifica-se pela eliminação sistemática dessas causas-raiz diretamente no hardware:
+
+- **Confiabilidade Elétrica do Microcontrolador:** adição de filtragem multi-década (`100 nF` + `1 µF` + `10 µF`), correção do resistor de `AVCC` de `10 kΩ` para `100 Ω`, estabilização do pino `RESET` e remoção do conflito crítico entre `XTAL1` e `TX`.
+- **Desempenho Real dos Estágios Ópticos e Proteção de GPIO:** redimensionamento do LED transmissor IR (`150 Ω`) com base do `2N2222` corrigida para `1 kΩ` (eliminando sobrecarga no pino do ATmega328P) e remapeamento do receptor IR para `D3 (INT1)`, permitindo decodificação determinística por interrupção externa.
+- **Prontidão para Produção e Manutenção (DFM):** inclusão de pads dedicados para programação **FTDI** com auto-reset capacitivo (`100 nF` no `DTR`) e layout dupla face SMD/THT compatível com produção padrão na **JLCPCB**.
+
+---
+
+## Cenários de Uso
+
+| Cenário de Aplicação | Como o Controlador Opera | Benefício Direto |
+| :--- | :--- | :--- |
+| **Eficiência Energética em Escritórios e Salas de Aula** | Aciona ou desliga o ar-condicionado automaticamente conforme presença detectada pelo PIR dentro dos horários comerciais programados no `DS3231`. | Redução expressiva do desperdício de energia com equipamentos ligados em ambientes vazios. |
+| **Automação de Climatização em Hotelaria e Comércio** | Opera de forma autônoma sobre aparelhos split convencionais via infravermelho, confirmando o estado real do equipamento pelo receptor IR em `D3 (INT1)`. | Retrofit não invasivo de climatizadores existentes sem alterar a fiação elétrica de potência. |
+| **Referência de Auditoria e Redesenho de Hardware (DFM)** | Documenta o processo prático de análise de falhas em placas legadas e aplicação de boas práticas AVR para produção em escala. | Material técnico de referência para revisão de esquemáticos e preparação de projetos para manufatura. |
 
 ---
 
@@ -152,3 +172,13 @@ Foram incorporados pads dedicados para adaptador **USB-Serial FTDI** contendo to
 - **Autor:** Aislan Silva Costa — Engenharia de Hardware e Sistemas Embarcados
 - **E-mail:** [comprasaislan@gmail.com](mailto:comprasaislan@gmail.com)
 - **LinkedIn:** [linkedin.com/in/aislan-silva-costa-660814341](https://www.linkedin.com/in/aislan-silva-costa-660814341/)
+
+---
+
+## Stack Técnica e Tecnologias Utilizadas
+
+| Categoria | Itens |
+| :--- | :--- |
+| **Hardware** | `ATmega328P` `RTC DS3231` `Sensor PIR` `Receptor IR` `LED Emissor IR` `Transistor 2N2222` `Interface FTDI (6 pinos)` `PCB Dupla Face (SMD/THT)` |
+| **Protocolos** | `Infravermelho (IR)` `I2C (RTC)` `UART / FTDI (Auto-Reset DTR)` `Interrupção Externa (INT1)` |
+| **Tecnologias** | `Engenharia Reversa` `Auditoria Elétrica` `PCB Design` `DFM (JLCPCB)` `Eletrônica Embarcada` `Automação de Climatização (HVAC)` |
